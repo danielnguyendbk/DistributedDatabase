@@ -6,15 +6,15 @@ The project is intentionally small and demo-friendly. Each backend node has its 
 
 ## Services
 
-| Service | Container | Browser/API URL | Docker internal URL |
-| --- | --- | --- | --- |
-| Frontend | `web` | `http://localhost:5173` | n/a |
-| Node A | `node-a` | `http://localhost:3001` | `http://node-a:3001` |
-| Node B | `node-b` | `http://localhost:3002` | `http://node-b:3001` |
-| Node C | `node-c` | `http://localhost:3003` | `http://node-c:3001` |
-| DB A | `db-a` | n/a | `db-a:5432` |
-| DB B | `db-b` | n/a | `db-b:5432` |
-| DB C | `db-c` | n/a | `db-c:5432` |
+| Service | Container |      Browser/API URL    | Docker internal URL  |
+|---------|-----------|-------------------------| ---------------------|
+| Frontend| `web`     | `http://localhost:5173` | n/a                  |
+| Node A  | `node-a`  | `http://localhost:3001` | `http://node-a:3001` |
+| Node B  | `node-b`  | `http://localhost:3002` | `http://node-b:3001` |
+| Node C  | `node-c`  | `http://localhost:3003` | `http://node-c:3001` |
+| DB A    | `db-a`    | n/a                     | `db-a:5432`          |
+| DB B    | `db-b`    | n/a                     | `db-b:5432`          |
+| DB C    | `db-c`    | n/a                     | `db-c:5432`          |
 
 Important: inside Docker, all backend nodes listen on port `3001`. The host ports `3001`, `3002`, and `3003` are only for your browser or local API calls.
 
@@ -148,28 +148,6 @@ Invoke-RestMethod `
   -ContentType "application/json" `
   -Body '{"paused":true}'
 ```
-
-Resume inbound replication on node C:
-
-```powershell
-Invoke-RestMethod `
-  -Method Post `
-  -Uri http://localhost:3003/replication/pause `
-  -ContentType "application/json" `
-  -Body '{"paused":false}'
-```
-
-Check pause state:
-
-```powershell
-Invoke-RestMethod http://localhost:3003/replication/pause
-```
-
-The frontend also exposes these controls in the Replication tab:
-
-- `Pause to node-b`
-- `Pause to node-c`
-- `Resume replication`
 
 ## Main Demo Flow
 
@@ -485,88 +463,7 @@ Health includes:
 GET /conflicts
 ```
 
-Conflict rows include:
 
-- `document_id`
-- `document_title`
-- `conflict_path`
-- `local_value`
-- `remote_value`
-- `local_lamport`
-- `remote_lamport`
-- `local_node`
-- `remote_node`
-- `local_version`
-- `remote_version`
-- `winning_node`
-- `winning_version`
-- `resolved_value`
-- `strategy`
-
-## Useful Commands
-
-Check Compose environment:
-
-```powershell
-docker compose config | findstr "NODE_A_URL NODE_B_URL NODE_C_URL"
-```
-
-Check container env:
-
-```powershell
-docker exec node-a printenv | findstr NODE_
-docker exec node-b printenv | findstr NODE_
-docker exec node-c printenv | findstr NODE_
-```
-
-Check internal connectivity:
-
-```powershell
-docker exec node-a wget -qO- http://node-b:3001/health
-docker exec node-a wget -qO- http://node-c:3001/health
-```
-
-Read queues:
-
-```powershell
-Invoke-RestMethod http://localhost:3001/replication/queue
-Invoke-RestMethod http://localhost:3002/replication/queue
-Invoke-RestMethod http://localhost:3003/replication/queue
-```
-
-Retry all nodes:
-
-```powershell
-Invoke-RestMethod -Method Post http://localhost:3001/replication/retry
-Invoke-RestMethod -Method Post http://localhost:3002/replication/retry
-Invoke-RestMethod -Method Post http://localhost:3003/replication/retry
-```
-
-Resume all nodes:
-
-```powershell
-Invoke-RestMethod -Method Post http://localhost:3001/replication/pause -ContentType "application/json" -Body '{"paused":false}'
-Invoke-RestMethod -Method Post http://localhost:3002/replication/pause -ContentType "application/json" -Body '{"paused":false}'
-Invoke-RestMethod -Method Post http://localhost:3003/replication/pause -ContentType "application/json" -Body '{"paused":false}'
-```
-
-## Troubleshooting
-
-### Node is online but does not receive replication
-
-Check whether it is partitioned:
-
-```powershell
-Invoke-RestMethod http://localhost:3002/replication/pause
-Invoke-RestMethod http://localhost:3003/replication/pause
-```
-
-If paused, resume and retry:
-
-```powershell
-Invoke-RestMethod -Method Post http://localhost:3003/replication/pause -ContentType "application/json" -Body '{"paused":false}'
-Invoke-RestMethod -Method Post http://localhost:3001/replication/retry
-```
 
 ### Node is offline
 
@@ -616,9 +513,4 @@ npm install
 npm run build
 ```
 
-## Notes
 
-- Demo pause state is in memory. It resets when a node container restarts.
-- Normal JSON Patch edit behavior is unchanged.
-- Normal replication behavior is unchanged unless a node is explicitly paused.
-- The project is designed for demonstration, not production consensus.
